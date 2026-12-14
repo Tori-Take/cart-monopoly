@@ -1,9 +1,6 @@
 /**
- * @appharbor/sdk@0.4.0 の型定義スナップショット
- *
- * このファイルは Studio がカートリッジ作成時に node_modules から
- * コピーしたものです。実際の build には使用されません (参照専用)。
- * SDK の更新を反映するには .appharbor/ を再生成してください。
+ * @appharbor/sdk@0.7.0 の型の写し（参照専用・ビルドには使われない）。
+ * 手で直さない。作り直すには: node node_modules/@appharbor/sdk/scripts/write-contract.mjs <カートのフォルダ>
  */
 
 /**
@@ -122,16 +119,40 @@ export interface CartridgePermission {
   id:      string
   label:   string
   default?: boolean
+  description?: string
 }
 
 export interface CartridgeNavItem {
   label: string
   path:  string
+  icon?: string
+  /**
+   * @deprecated 今の AppHarbor はメニューを権限で隠さない（書いても全員に見える。検査で警告）。
+   * 隠したい画面は requireApp の第3引数でロールを確かめる。
+   */
+  minRole?: string
 }
 
+/**
+ * カートリッジのソースリポジトリ情報。
+ * 改修ループ（独立リポジトリで編集 → AppHarbor に再取り込み）の起点となる出所メタデータ。
+ */
+export interface CartridgeRepository {
+  url:     string   // 必須: 例 "https://github.com/user/typingdash-cartridge"
+  ref?:    string   // 任意: branch / tag (デフォルト: リポジトリの default branch)
+  commit?: string   // 任意: 取り込み時の commit SHA（スナップショット記録）
+}
+
+/**
+ * manifest.json の形。検査（`@appharbor/sdk/kit` の validateCartridge）の実際の判定に合わせてある。
+ *   error になるもの: spec_version が "1" でない／id・version・name が無い／permissions が空／
+ *                     tables の名前が頭（tablePrefix）に従っていない／dataAccess が不正
+ *   警告になるもの: tables 未指定（DB を使わないなら [] を明記）／default: true の権限が無い／minRole
+ */
 export interface CartridgeManifest {
   $schema?:        string
-  spec_version?:   string
+  /** 必須。今は "1" だけ（検査で error） */
+  spec_version:    string
   id:              string
   version:         string
   name:            string
@@ -143,15 +164,42 @@ export interface CartridgeManifest {
     url?:  string
     email?: string
   }
+  repository?:     CartridgeRepository
+  /**
+   * データアクセスの信頼レベル。
+   *   'scoped'（省略時の既定）… getAdminSupabase（マスターキー）の使用を禁止。
+   *     createServerSupabase 経由で組織の壁（RLS）の中でしか動けない。外部作者はこれ必須。
+   *   'privileged' … getAdminSupabase の使用を許可。社内・信頼済み作者のみ。
+   * 詳細: カートリッジ作成工程の再設計 §2（AppHarbor リポジトリ docs/plan-cartridge-pipeline-redesign.md）
+   */
+  dataAccess?:     'scoped' | 'privileged'
   permissions:     CartridgePermission[]
   navigation?:     CartridgeNavItem[]
+  /** カートリッジが作成するテーブル名の共通プレフィックス（例: 'patrol'） */
+  tablePrefix?:    string
+  /**
+   * db/schema.sql で作成する全テーブル名。
+   * AppHarbor 本番の「DB セットアップ」ダイアログがこの配列を見て本番 Supabase に
+   * テーブルが存在するかを確認する。schema.sql にテーブルを足したらここにも追加する。
+   */
+  tables?:         string[]
   studioCompatible?: boolean
+  /**
+   * @deprecated v0.7.0 で廃止。どこからも読まれていない（書いてあっても検査は無視する）。新しく書かない。
+   */
+  appharbor?: {
+    sdkVersion?:         string
+    minPlatformVersion?: string
+  }
   /**
    * true のとき本体 chrome（ヘッダー / サイドバー / ボトムナビ）を隠して全画面表示する（既定 false）。
    * 全画面アプリは本体メニューが出ないため、`@appharbor/sdk/client` の `<BackToAppHarbor />` を
    * 最低 1 箇所置くこと（戻る導線が必須。Studio の規約チェックで強制される）。
    */
   fullscreen?:     boolean
+  depends?:        string[]   // 他カートリッジ id
+  emits?:          string[]   // イベント名
+  subscribes?:     string[]   // 購読イベント名
 }
 
 // ─── 通知（インフォ） ────────────────────────────────────
