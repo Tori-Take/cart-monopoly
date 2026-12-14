@@ -1,27 +1,25 @@
 /**
- * @appharbor/sdk@0.4.0 の関数シグネチャスナップショット
- *
- * このファイルは Studio がカートリッジ作成時に node_modules から
- * コピーしたものです。実際の build には使用されません (参照専用)。
+ * @appharbor/sdk@0.7.0 の関数の形の写し（参照専用・ビルドには使われない）。
+ * 手で直さない。作り直すには: node node_modules/@appharbor/sdk/scripts/write-contract.mjs <カートのフォルダ>
  */
 
-// ========== サーバーサイド ('@appharbor/sdk') ==========
+// ========== サーバーサイド（import は '@/sdk'） ==========
 
 /**
  * @appharbor/sdk — サーバーサイド SDK
  *
  * このパッケージは「契約 (interface)」を定義します。
  * 実際の実装はホスト環境（AppHarbor Studio / AppHarbor 本番）が
- * webpack alias 等で提供します。
+ * `@/sdk` として提供します（本体がつないでいるのは `@/sdk` だけ）。
  *
- * カートリッジは以下のように使用:
+ * カートリッジは以下のように使用（`@appharbor/sdk` からは import しない）:
  *
- *   import { requireApp, getAdminSupabase } from '@appharbor/sdk'
+ *   import { requireApp, createServerSupabase } from '@/sdk'
  *
  *   export default async function Page({ params }) {
  *     const { slug } = await params
  *     const ctx = await requireApp(slug, 'my-cartridge')
- *     const supabase = getAdminSupabase()
+ *     const supabase = await createServerSupabase()
  *     // ...
  *   }
  */
@@ -142,9 +140,9 @@ export async function requirePlatformAdmin(): Promise<RequirePlatformAdminResult
 // ============================================================
 
 /**
- * サーバーサイドで使う Supabase クライアント (service_role 相当)。
- * RLS をバイパスする想定。サーバーコンポーネント / Server Action /
- * API ルートでのみ使用。
+ * マスターキー（service_role 相当）の Supabase クライアント。RLS を素通りする。
+ * **manifest.json に `"dataAccess": "privileged"` を明記したカートだけが使える**（既定の scoped では検査で error）。
+ * ふつうは createServerSupabase() を使う。
  *
  * @example
  * const supabase = getAdminSupabase()
@@ -223,7 +221,7 @@ export async function notify(_input: NotifyInput): Promise<NotifyResult> {
   )
 }
 
-// ========== ブラウザサイド ('@appharbor/sdk/client') ==========
+// ========== ブラウザサイド（import は '@/sdk/client'） ==========
 
 /**
  * @appharbor/sdk/client — ブラウザサイド SDK
